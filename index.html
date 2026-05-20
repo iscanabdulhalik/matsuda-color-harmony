@@ -55,11 +55,13 @@
 
   .wheel-container {
     position: relative;
-    width: 380px;
-    height: 380px;
+    width: min(480px, 80vw);
+    height: min(480px, 80vw);
   }
 
   .wheel-canvas {
+    width: 100%;
+    height: 100%;
     cursor: pointer;
     border-radius: 50%;
     filter: drop-shadow(0 0 30px rgba(255,255,255,0.05));
@@ -209,7 +211,7 @@
   /* Harmony Preview Bar */
   .harmony-bar {
     display: flex;
-    height: 60px;
+    height: clamp(40px, 8vw, 60px);
     border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 4px 20px rgba(0,0,0,0.5);
@@ -293,11 +295,46 @@
   }
 
   /* Responsive */
+  @media (max-width: 1024px) {
+    .app { gap: 24px; padding: 20px 16px 40px; }
+    .templates-panel { min-width: unset; max-width: unset; }
+  }
+
   @media (max-width: 800px) {
-    .app { flex-direction: column; align-items: center; gap: 24px; padding: 16px; }
-    .wheel-container { width: 320px; height: 320px; }
-    .templates-panel { min-width: unset; width: 100%; }
-    header h1 { font-size: 1.3rem; }
+    .app { flex-direction: column; align-items: center; gap: 20px; padding: 12px 12px 36px; }
+    .wheel-container { width: min(420px, 85vw); height: min(420px, 85vw); }
+    .templates-panel { min-width: unset; max-width: unset; width: 100%; }
+    header h1 { font-size: 1.3rem; letter-spacing: 2px; }
+    header { padding: 20px 12px 10px; }
+    .template-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+    .template-btn { padding: 10px 10px; }
+    .template-btn .name { font-size: 0.8rem; }
+    .template-btn .desc { font-size: 0.63rem; }
+    .swatch-circle { width: 46px; height: 46px; }
+    .palette-colors { gap: 8px; }
+    .base-hue-section { gap: 10px; }
+    .hue-slider-wrap { min-width: 150px; }
+  }
+
+  @media (max-width: 480px) {
+    .wheel-container { width: 90vw; height: 90vw; }
+    header h1 { font-size: 1.05rem; letter-spacing: 1px; }
+    header p { font-size: 0.72rem; }
+    .template-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 20px; }
+    .template-btn { padding: 8px 8px; border-radius: 8px; }
+    .template-btn .name { font-size: 0.75rem; }
+    .template-btn .desc { font-size: 0.58rem; }
+    .swatch-circle { width: 38px; height: 38px; }
+    .palette-colors { gap: 6px; justify-content: center; }
+    .palette-swatch { gap: 4px; }
+    .swatch-label { font-size: 0.58rem; }
+    .swatch-hex { font-size: 0.55rem; }
+    .harmony-bar { border-radius: 8px; }
+    .info-box { padding: 12px; font-size: 0.72rem; }
+    .section-title { font-size: 0.68rem; margin-bottom: 8px; padding-bottom: 6px; }
+    .base-hue-section { flex-wrap: nowrap; gap: 8px; }
+    .base-hue-section label { font-size: 0.65rem; white-space: nowrap; }
+    .hue-display { width: 28px; height: 28px; }
   }
 </style>
 </head>
@@ -312,7 +349,7 @@
   <!-- Left: Color Wheel -->
   <div class="wheel-section">
     <div class="wheel-container">
-      <canvas class="wheel-canvas" id="wheelCanvas" width="380" height="380"></canvas>
+      <canvas class="wheel-canvas" id="wheelCanvas"></canvas>
       <div class="wheel-center-label">Ton Seç</div>
     </div>
     <div class="base-hue-section">
@@ -476,12 +513,26 @@ const harmonyBar = document.getElementById('harmonyBar');
 const paletteColors = document.getElementById('paletteColors');
 const infoBox = document.getElementById('infoBox');
 
+// ========== Resize Canvas ==========
+function resizeCanvas() {
+  const container = canvas.parentElement;
+  const size = container.clientWidth;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = size * dpr;
+  canvas.height = size * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 // ========== Draw Color Wheel ==========
 function drawWheel() {
-  const W = canvas.width, H = canvas.height;
+  resizeCanvas();
+  const container = canvas.parentElement;
+  const size = container.clientWidth;
+  const W = size, H = size;
   const cx = W / 2, cy = H / 2;
   const outerR = Math.min(cx, cy) - 8;
   const innerR = outerR * 0.42;
+  const fontSize = Math.max(8, size / 42);
 
   ctx.clearRect(0, 0, W, H);
 
@@ -526,18 +577,17 @@ function drawWheel() {
     ctx.save();
     ctx.translate(lx, ly);
     ctx.fillStyle = isActive ? '#fff' : '#888';
-    ctx.font = isActive ? 'bold 10px system-ui' : '9px system-ui';
+    ctx.font = isActive ? `bold ${fontSize}px system-ui` : `${fontSize * 0.9}px system-ui`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(HUE_NAMES[i], 0, 0);
     ctx.restore();
 
     // Position number
-    const numR = outerR + 0;
-    const nx = cx + Math.cos(midAngle) * (innerR - 14);
-    const ny = cy + Math.sin(midAngle) * (innerR - 14);
+    const nx = cx + Math.cos(midAngle) * (innerR - fontSize * 1.4);
+    const ny = cy + Math.sin(midAngle) * (innerR - fontSize * 1.4);
     ctx.fillStyle = isActive ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.15)';
-    ctx.font = '8px monospace';
+    ctx.font = `${fontSize * 0.75}px monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(i, nx, ny);
@@ -580,7 +630,7 @@ function drawWheel() {
 
   // Center circle
   ctx.beginPath();
-  ctx.arc(cx, cy, innerR - 20, 0, Math.PI * 2);
+  ctx.arc(cx, cy, innerR - fontSize * 2, 0, Math.PI * 2);
   ctx.fillStyle = '#0a0a0f';
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.05)';
@@ -588,14 +638,16 @@ function drawWheel() {
   ctx.stroke();
 
   // Template name in center
+  const centerFontBig = Math.max(12, size / 28);
+  const centerFontSmall = Math.max(9, size / 38);
   ctx.fillStyle = '#fff';
-  ctx.font = 'bold 14px system-ui';
+  ctx.font = `bold ${centerFontBig}px system-ui`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(activeTemplate.name, cx, cy - 10);
+  ctx.fillText(activeTemplate.name, cx, cy - centerFontSmall * 0.7);
   ctx.fillStyle = '#888';
-  ctx.font = '11px system-ui';
-  ctx.fillText(activeTemplate.subtitle, cx, cy + 8);
+  ctx.font = `${centerFontSmall}px system-ui`;
+  ctx.fillText(activeTemplate.subtitle, cx, cy + centerFontBig * 0.6);
 }
 
 // ========== Build Template Buttons ==========
@@ -717,10 +769,11 @@ hueSlider.addEventListener('input', e => {
 
 canvas.addEventListener('click', e => {
   const rect = canvas.getBoundingClientRect();
-  const x = (e.clientX - rect.left) * (canvas.width / rect.width) - canvas.width / 2;
-  const y = (e.clientY - rect.top) * (canvas.height / rect.height) - canvas.height / 2;
+  const size = rect.width;
+  const x = (e.clientX - rect.left) - size / 2;
+  const y = (e.clientY - rect.top) - size / 2;
   const dist = Math.sqrt(x * x + y * y);
-  const outerR = (Math.min(canvas.width, canvas.height) / 2) - 8;
+  const outerR = (size / 2) - 8;
   const innerR = outerR * 0.42;
 
   if (dist >= innerR - 20 && dist <= outerR + 10) {
@@ -752,6 +805,9 @@ update = function() {
   updatePalette();
   updateSliderThumb();
 };
+
+// ========== Resize Handler ==========
+window.addEventListener('resize', () => { drawWheel(); });
 
 // ========== Init ==========
 baseHue = 0;
