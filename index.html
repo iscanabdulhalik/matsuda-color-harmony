@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matsuda Renk Uyum Şablonları</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0a0a0f;
+    color: #e0e0e0;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  header {
+    text-align: center;
+    padding: 32px 20px 16px;
+  }
+
+  header h1 {
+    font-size: 1.8rem;
+    font-weight: 300;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  header p {
+    font-size: 0.85rem;
+    color: #888;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  .app {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 40px;
+    padding: 20px 30px 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* Color Wheel */
+  .wheel-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .wheel-container {
+    position: relative;
+    width: 380px;
+    height: 380px;
+  }
+
+  .wheel-canvas {
+    cursor: pointer;
+    border-radius: 50%;
+    filter: drop-shadow(0 0 30px rgba(255,255,255,0.05));
+  }
+
+  .wheel-center-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    pointer-events: none;
+    color: #fff;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.6;
+  }
+
+  /* Templates Panel */
+  .templates-panel {
+    flex: 1;
+    min-width: 300px;
+    max-width: 520px;
+  }
+
+  .section-title {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1a1a25;
+  }
+
+  .template-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+
+  .template-btn {
+    background: #12121a;
+    border: 1px solid #222233;
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: left;
+  }
+
+  .template-btn:hover {
+    background: #1a1a28;
+    border-color: #3a3a55;
+  }
+
+  .template-btn.active {
+    background: #1a1a30;
+    border-color: #5566aa;
+    box-shadow: 0 0 15px rgba(85, 102, 170, 0.15);
+  }
+
+  .template-btn .name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #ccc;
+    margin-bottom: 2px;
+  }
+
+  .template-btn .desc {
+    font-size: 0.68rem;
+    color: #666;
+  }
+
+  .template-btn .mini-dots {
+    display: flex;
+    gap: 3px;
+    margin-top: 8px;
+  }
+
+  .template-btn .mini-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  /* Palette Display */
+  .palette-section {
+    margin-top: 10px;
+  }
+
+  .palette-colors {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .palette-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.3s ease;
+  }
+
+  .palette-swatch:hover { transform: scale(1.08); }
+
+  .swatch-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.1);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+    position: relative;
+    cursor: pointer;
+  }
+
+  .swatch-circle.base-swatch {
+    border: 2px solid rgba(255,255,255,0.4);
+  }
+
+  .swatch-circle.base-swatch::after {
+    content: '★';
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    font-size: 14px;
+    color: #ffd700;
+  }
+
+  .swatch-label {
+    font-size: 0.65rem;
+    color: #888;
+    letter-spacing: 0.5px;
+  }
+
+  .swatch-hex {
+    font-size: 0.6rem;
+    color: #555;
+    font-family: monospace;
+  }
+
+  /* Harmony Preview Bar */
+  .harmony-bar {
+    display: flex;
+    height: 60px;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    margin-bottom: 20px;
+  }
+
+  .harmony-bar-segment {
+    flex: 1;
+    transition: flex 0.3s ease;
+  }
+
+  .harmony-bar-segment:hover { flex: 1.8; }
+
+  /* Info Box */
+  .info-box {
+    background: #111118;
+    border: 1px solid #1e1e2e;
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: #999;
+  }
+
+  .info-box strong {
+    color: #bbb;
+  }
+
+  /* Base Hue Selector */
+  .base-hue-section {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .base-hue-section label {
+    font-size: 0.75rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .hue-slider-wrap {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .hue-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 10px;
+    border-radius: 5px;
+    outline: none;
+    cursor: pointer;
+    background: linear-gradient(to right,
+      hsl(0,85%,55%), hsl(36,85%,55%), hsl(72,85%,55%),
+      hsl(108,85%,55%), hsl(144,85%,55%), hsl(180,85%,55%),
+      hsl(216,85%,55%), hsl(252,85%,55%), hsl(288,85%,55%),
+      hsl(324,85%,55%), hsl(360,85%,55%)
+    );
+  }
+
+  .hue-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 0 6px rgba(0,0,0,0.5);
+    cursor: pointer;
+  }
+
+  .hue-display {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.2);
+    flex-shrink: 0;
+  }
+
+  /* Responsive */
+  @media (max-width: 800px) {
+    .app { flex-direction: column; align-items: center; gap: 24px; padding: 16px; }
+    .wheel-container { width: 320px; height: 320px; }
+    .templates-panel { min-width: unset; width: 100%; }
+    header h1 { font-size: 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Matsuda Renk Uyum Şablonları</h1>
+  <p>Interaktif Renk Çemberi &amp; Uyum Keşfi</p>
+</header>
+
+<div class="app">
+  <!-- Left: Color Wheel -->
+  <div class="wheel-section">
+    <div class="wheel-container">
+      <canvas class="wheel-canvas" id="wheelCanvas" width="380" height="380"></canvas>
+      <div class="wheel-center-label">Ton Seç</div>
+    </div>
+    <div class="base-hue-section">
+      <label>Temel Ton</label>
+      <div class="hue-slider-wrap">
+        <input type="range" class="hue-slider" id="hueSlider" min="0" max="359" value="0">
+      </div>
+      <div class="hue-display" id="hueDisplay"></div>
+    </div>
+  </div>
+
+  <!-- Right: Templates & Palette -->
+  <div class="templates-panel">
+    <div class="section-title">Uyum Şablonları</div>
+    <div class="template-grid" id="templateGrid"></div>
+
+    <div class="section-title">Oluşan Palet</div>
+    <div class="harmony-bar" id="harmonyBar"></div>
+    <div class="palette-colors" id="paletteColors"></div>
+
+    <div class="palette-section">
+      <div class="section-title">Bilgi</div>
+      <div class="info-box" id="infoBox">
+        Bir şablon seçerek başlayın. Renk çemberinde tıklayarak veya sürgüyü kullanarak temel tonu değiştirin.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== Matsuda Harmony Templates ==========
+// Based on Matsuda's 10-hue-position color wheel
+// Offsets are in units of 36° (each step = 1 hue position on 10-part wheel)
+
+const TEMPLATES = [
+  {
+    id: 'identity',
+    name: 'Tip I',
+    subtitle: 'Özdeşlik',
+    desc: 'Aynı ton, farklı doygunluk/değer',
+    offsets: [0],
+    info: '<strong>Tip I — Özdeşlik (Identity):</strong> Tek bir ton kullanılır. Doygunluk ve parlaklık farklılıkları ile derinlik yaratılır. En sakin ve birleşik uyumdur.'
+  },
+  {
+    id: 'analogy',
+    name: 'Tip II',
+    subtitle: 'Benzerlik',
+    desc: 'Komşu tonlar (1 adım)',
+    offsets: [0, 1],
+    info: '<strong>Tip II — Benzerlik (Analogy):</strong> Bitişik tonlar kullanılır. Yumuşak ve doğal bir geçiş hissi verir. Doğada sıkça görülür.'
+  },
+  {
+    id: 'analogy-wide',
+    name: 'Tip III',
+    subtitle: 'Geniş Benzerlik',
+    desc: 'Yakın tonlar (2 adım)',
+    offsets: [0, 2],
+    info: '<strong>Tip III — Geniş Benzerlik:</strong> İki adım arayla tonlar. Tip II\'den biraz daha canlı ve hareketli, ama hâlâ uyumlu.'
+  },
+  {
+    id: 'intermediate',
+    name: 'Tip IV',
+    subtitle: 'Orta Zıtlık',
+    desc: 'Orta mesafe (3 adım)',
+    offsets: [0, 3],
+    info: '<strong>Tip IV — Orta Zıtlık (Intermediate):</strong> 3 adım mesafe. Belirgin farklılık ama aşırı gerilim yok. Dengeli ve dinamik bir palet.'
+  },
+  {
+    id: 'contrast',
+    name: 'Tip V',
+    subtitle: 'Zıtlık',
+    desc: 'Güçlü zıtlık (4 adım)',
+    offsets: [0, 4],
+    info: '<strong>Tip V — Zıtlık (Contrast):</strong> 4 adım arayla kuvvetli bir zıtlık. Enerji ve gerilim yaratır. Dikkat çekici kompozisyonlar için idealdir.'
+  },
+  {
+    id: 'complement',
+    name: 'Tip VI',
+    subtitle: 'Tamamlayıcı',
+    desc: 'Karşıt tonlar (5 adım)',
+    offsets: [0, 5],
+    info: '<strong>Tip VI — Tamamlayıcı (Complementary):</strong> Tam karşıt tonlar. Maksimum kontrast ve görsel gerilim. Dikkatli denge gerektirir.'
+  },
+  {
+    id: 'split-comp',
+    name: 'Tip VII',
+    subtitle: 'Bölünmüş Tamamlayıcı',
+    desc: 'Karşıt ± 1 (4,6 adım)',
+    offsets: [0, 4, 6],
+    info: '<strong>Tip VII — Bölünmüş Tamamlayıcı (Split-Complementary):</strong> Bir temel ton ve karşıtının iki komşusu. Tamamlayıcı kadar canlı ama daha esnek.'
+  },
+  {
+    id: 'triad',
+    name: 'Tip VIII',
+    subtitle: 'Üçlü',
+    desc: 'Eşit aralıklı 3 ton',
+    offsets: [0, 3, 7],
+    info: '<strong>Tip VIII — Üçlü (Triad):</strong> Çemberde yaklaşık eşit aralıklı üç ton. Zengin, canlı ve dengeli. Her ton eşit vurgu alabilir.'
+  },
+  {
+    id: 'tetrad',
+    name: 'Tip IX',
+    subtitle: 'Dörtlü',
+    desc: 'Dikdörtgen şema',
+    offsets: [0, 2, 5, 7],
+    info: '<strong>Tip IX — Dörtlü (Tetrad):</strong> Dört ton, dikdörtgen konfigürasyonu. Çok zengin bir palet — bir tonu baskın yaparak denge kurulur.'
+  },
+  {
+    id: 'pentad',
+    name: 'Tip X',
+    subtitle: 'Beşli',
+    desc: 'Eşit aralıklı 5 ton',
+    offsets: [0, 2, 4, 6, 8],
+    info: '<strong>Tip X — Beşli (Pentad):</strong> 5 eşit aralıklı ton. Son derece zengin ve renkli. Festivaller, şenlikler ve maksimalist tasarım için.'
+  }
+];
+
+// ========== Color Utilities ==========
+function hslToHex(h, s, l) {
+  h = ((h % 360) + 360) % 360;
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+    return Math.round(255 * color).toString(16).padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+function hslStr(h, s, l) {
+  return `hsl(${((h % 360) + 360) % 360}, ${s}%, ${l}%)`;
+}
+
+// Matsuda uses 10 hue positions, each 36° apart
+const HUE_STEP = 36;
+const HUE_NAMES = [
+  'Kırmızı', 'Turuncu', 'Sarı', 'Sarı-Yeşil', 'Yeşil',
+  'Mavi-Yeşil', 'Camgöbeği', 'Mavi', 'Mor', 'Kırmızı-Mor'
+];
+
+function getHuePosition(hue) {
+  return Math.round(hue / HUE_STEP) % 10;
+}
+
+function getHueName(hue) {
+  return HUE_NAMES[getHuePosition(hue)];
+}
+
+// ========== State ==========
+let baseHue = 0;
+let activeTemplate = TEMPLATES[1]; // Start with Analogy
+
+// ========== DOM ==========
+const canvas = document.getElementById('wheelCanvas');
+const ctx = canvas.getContext('2d');
+const hueSlider = document.getElementById('hueSlider');
+const hueDisplay = document.getElementById('hueDisplay');
+const templateGrid = document.getElementById('templateGrid');
+const harmonyBar = document.getElementById('harmonyBar');
+const paletteColors = document.getElementById('paletteColors');
+const infoBox = document.getElementById('infoBox');
+
+// ========== Draw Color Wheel ==========
+function drawWheel() {
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+  const outerR = Math.min(cx, cy) - 8;
+  const innerR = outerR * 0.42;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Draw 10 segments
+  for (let i = 0; i < 10; i++) {
+    const startAngle = (i * 36 - 90 - 18) * Math.PI / 180;
+    const endAngle = (i * 36 - 90 + 18) * Math.PI / 180;
+    const hue = i * 36;
+    const isActive = activeTemplate.offsets.map(o => ((getHuePosition(baseHue) + o) % 10)).includes(i);
+
+    // Outer ring segment
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, startAngle, endAngle);
+    ctx.arc(cx, cy, innerR, endAngle, startAngle, true);
+    ctx.closePath();
+
+    const sat = isActive ? 78 : 45;
+    const lit = isActive ? 52 : 32;
+    ctx.fillStyle = hslStr(hue, sat, lit);
+    ctx.fill();
+
+    // Glow for active
+    if (isActive) {
+      ctx.save();
+      ctx.shadowColor = hslStr(hue, 80, 55);
+      ctx.shadowBlur = 18;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Border
+    ctx.strokeStyle = isActive ? 'rgba(255,255,255,0.5)' : 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = isActive ? 2 : 0.5;
+    ctx.stroke();
+
+    // Label
+    const labelR = (outerR + innerR) / 2;
+    const midAngle = (i * 36 - 90) * Math.PI / 180;
+    const lx = cx + Math.cos(midAngle) * labelR;
+    const ly = cy + Math.sin(midAngle) * labelR;
+
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.fillStyle = isActive ? '#fff' : '#888';
+    ctx.font = isActive ? 'bold 10px system-ui' : '9px system-ui';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(HUE_NAMES[i], 0, 0);
+    ctx.restore();
+
+    // Position number
+    const numR = outerR + 0;
+    const nx = cx + Math.cos(midAngle) * (innerR - 14);
+    const ny = cy + Math.sin(midAngle) * (innerR - 14);
+    ctx.fillStyle = isActive ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.15)';
+    ctx.font = '8px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(i, nx, ny);
+  }
+
+  // Draw connection lines between active hues
+  const activePositions = activeTemplate.offsets.map(o => ((getHuePosition(baseHue) + o) % 10));
+  if (activePositions.length > 1) {
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    activePositions.forEach((pos, idx) => {
+      const angle = (pos * 36 - 90) * Math.PI / 180;
+      const x = cx + Math.cos(angle) * (innerR + (outerR - innerR) / 2);
+      const y = cy + Math.sin(angle) * (innerR + (outerR - innerR) / 2);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Base hue indicator (small triangle)
+  const basePos = getHuePosition(baseHue);
+  const bAngle = (basePos * 36 - 90) * Math.PI / 180;
+  const bx = cx + Math.cos(bAngle) * (outerR + 6);
+  const by = cy + Math.sin(bAngle) * (outerR + 6);
+
+  ctx.beginPath();
+  ctx.fillStyle = '#fff';
+  const triSize = 6;
+  const perpAngle = bAngle + Math.PI;
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx + Math.cos(perpAngle - 0.4) * triSize * 2, by + Math.sin(perpAngle - 0.4) * triSize * 2);
+  ctx.lineTo(bx + Math.cos(perpAngle + 0.4) * triSize * 2, by + Math.sin(perpAngle + 0.4) * triSize * 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Center circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR - 20, 0, Math.PI * 2);
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Template name in center
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 14px system-ui';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(activeTemplate.name, cx, cy - 10);
+  ctx.fillStyle = '#888';
+  ctx.font = '11px system-ui';
+  ctx.fillText(activeTemplate.subtitle, cx, cy + 8);
+}
+
+// ========== Build Template Buttons ==========
+function buildTemplateButtons() {
+  templateGrid.innerHTML = '';
+  TEMPLATES.forEach(t => {
+    const btn = document.createElement('div');
+    btn.className = 'template-btn' + (t.id === activeTemplate.id ? ' active' : '');
+    btn.innerHTML = `
+      <div class="name">${t.name}</div>
+      <div class="desc">${t.subtitle} — ${t.desc}</div>
+      <div class="mini-dots" id="mini-${t.id}"></div>
+    `;
+    btn.addEventListener('click', () => {
+      activeTemplate = t;
+      update();
+    });
+    templateGrid.appendChild(btn);
+
+    // Mini dots
+    const dotsEl = btn.querySelector('.mini-dots');
+    t.offsets.forEach(o => {
+      const dot = document.createElement('div');
+      dot.className = 'mini-dot';
+      const hue = ((getHuePosition(baseHue) + o) % 10) * 36;
+      dot.style.background = hslStr(hue, 70, 50);
+      dotsEl.appendChild(dot);
+    });
+  });
+}
+
+// ========== Update Palette ==========
+function updatePalette() {
+  const basePos = getHuePosition(baseHue);
+  const colors = activeTemplate.offsets.map(o => {
+    const pos = (basePos + o) % 10;
+    const hue = pos * 36;
+    return { hue, pos, name: HUE_NAMES[pos] };
+  });
+
+  // Harmony bar
+  harmonyBar.innerHTML = '';
+  colors.forEach(c => {
+    const seg = document.createElement('div');
+    seg.className = 'harmony-bar-segment';
+    seg.style.background = `linear-gradient(135deg, ${hslStr(c.hue, 75, 55)}, ${hslStr(c.hue, 65, 38)})`;
+    harmonyBar.appendChild(seg);
+  });
+
+  // Palette swatches
+  paletteColors.innerHTML = '';
+  colors.forEach((c, i) => {
+    const swatch = document.createElement('div');
+    swatch.className = 'palette-swatch';
+
+    const hex = hslToHex(c.hue, 72, 52);
+    const hexLight = hslToHex(c.hue, 55, 72);
+    const hexDark = hslToHex(c.hue, 60, 32);
+
+    swatch.innerHTML = `
+      <div class="swatch-circle ${i === 0 ? 'base-swatch' : ''}" style="background: ${hslStr(c.hue, 72, 52)}" title="Kopyalamak için tıkla: ${hex}"></div>
+      <div class="swatch-label">${c.name}</div>
+      <div class="swatch-hex">${hex}</div>
+    `;
+
+    swatch.querySelector('.swatch-circle').addEventListener('click', () => {
+      navigator.clipboard.writeText(hex).then(() => {
+        const label = swatch.querySelector('.swatch-hex');
+        label.textContent = 'Kopyalandı!';
+        setTimeout(() => label.textContent = hex, 1200);
+      });
+    });
+
+    paletteColors.appendChild(swatch);
+
+    // Also show lighter and darker variants
+    [hexLight, hexDark].forEach((variant, vi) => {
+      const vs = document.createElement('div');
+      vs.className = 'palette-swatch';
+      const varHsl = vi === 0 ? hslStr(c.hue, 55, 72) : hslStr(c.hue, 60, 32);
+      vs.innerHTML = `
+        <div class="swatch-circle" style="background: ${varHsl}; width:40px; height:40px;" title="${variant}"></div>
+        <div class="swatch-hex">${variant}</div>
+      `;
+      vs.querySelector('.swatch-circle').addEventListener('click', () => {
+        navigator.clipboard.writeText(variant).then(() => {
+          const label = vs.querySelector('.swatch-hex');
+          label.textContent = 'Kopyalandı!';
+          setTimeout(() => label.textContent = variant, 1200);
+        });
+      });
+      paletteColors.appendChild(vs);
+    });
+  });
+
+  // Info
+  infoBox.innerHTML = activeTemplate.info;
+}
+
+// ========== Full Update ==========
+function update() {
+  hueSlider.value = baseHue;
+  hueDisplay.style.background = hslStr(baseHue, 75, 50);
+  hueSlider.style.setProperty('--thumb-color', hslStr(baseHue, 75, 50));
+  const thumb = hueSlider;
+  // Update thumb color via style
+  document.documentElement.style.setProperty('--current-hue', baseHue);
+
+  buildTemplateButtons();
+  drawWheel();
+  updatePalette();
+}
+
+// ========== Events ==========
+hueSlider.addEventListener('input', e => {
+  baseHue = parseInt(e.target.value);
+  update();
+});
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width) - canvas.width / 2;
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height) - canvas.height / 2;
+  const dist = Math.sqrt(x * x + y * y);
+  const outerR = (Math.min(canvas.width, canvas.height) / 2) - 8;
+  const innerR = outerR * 0.42;
+
+  if (dist >= innerR - 20 && dist <= outerR + 10) {
+    let angle = Math.atan2(y, x) * 180 / Math.PI + 90;
+    if (angle < 0) angle += 360;
+    const pos = Math.round(angle / 36) % 10;
+    baseHue = pos * 36;
+    update();
+  }
+});
+
+// Dynamic slider thumb color
+const styleSheet = document.createElement('style');
+document.head.appendChild(styleSheet);
+function updateSliderThumb() {
+  styleSheet.textContent = `
+    .hue-slider::-webkit-slider-thumb { background: ${hslStr(baseHue, 75, 50)}; }
+    .hue-slider::-moz-range-thumb { background: ${hslStr(baseHue, 75, 50)}; border: 3px solid #fff; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; }
+  `;
+}
+
+const origUpdate = update;
+update = function() {
+  origUpdate.call ? origUpdate() : null;
+  hueSlider.value = baseHue;
+  hueDisplay.style.background = hslStr(baseHue, 75, 50);
+  buildTemplateButtons();
+  drawWheel();
+  updatePalette();
+  updateSliderThumb();
+};
+
+// ========== Init ==========
+baseHue = 0;
+activeTemplate = TEMPLATES[1];
+update();
+</script>
+</body>
+</html>
